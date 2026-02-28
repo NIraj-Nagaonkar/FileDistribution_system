@@ -13,3 +13,6 @@ class ClusterStatus(BaseModel):
     total_nodes: int
     online_nodes: int
     nodes: List[NodeStatus]
+
+class UploadResponse(BaseModel):
+    file_id: str

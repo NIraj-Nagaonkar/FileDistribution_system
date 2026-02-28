@@ -1,14 +1,24 @@
-import requests
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import List
+
+import requests
+
 from .config import config
+
+# TTL for cached cluster status (seconds)
+_CACHE_TTL = 5.0
+
 
 class NodeRegistry:
     def __init__(self):
         self.nodes = config.nodes
+        self._cache: List[dict] | None = None
+        self._cache_ts: float = 0.0
 
     def check_health(self, node: dict) -> dict:
         try:
-            response = requests.get(f"{node['url']}/health", timeout=2)
+            response = requests.get(f"{node['url']}/health", timeout=5)
             response.raise_for_status()
             data = response.json()
 
@@ -31,10 +41,29 @@ class NodeRegistry:
                 "base_latency_ms": None,
             }
 
-    def get_cluster_status(self) -> List[dict]:
-        results = []
-        for node in self.nodes:
-            results.append(self.check_health(node))
+    def get_cluster_status(self, force: bool = False) -> List[dict]:
+        """Parallel health check with TTL cache."""
+        now = time.monotonic()
+        if not force and self._cache is not None and (now - self._cache_ts) < _CACHE_TTL:
+            return self._cache
+
+        with ThreadPoolExecutor(max_workers=len(self.nodes) or 1) as pool:
+            futures = {pool.submit(self.check_health, n): n for n in self.nodes}
+            results = []
+            for fut in as_completed(futures):
+                results.append(fut.result())
+
+        # Preserve original node order
+        order = {n["node_id"]: i for i, n in enumerate(self.nodes)}
+        results.sort(key=lambda r: order.get(r["node_id"], 0))
+
+        self._cache = results
+        self._cache_ts = now
         return results
+
+    def invalidate_cache(self) -> None:
+        self._cache = None
+        self._cache_ts = 0.0
+
 
 registry = NodeRegistry()
