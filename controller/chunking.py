@@ -1,7 +1,14 @@
+"""File chunking utilities for FS-Lite.
+
+Splits file bytes into 256 KB chunks with SHA-256 Content Identifiers (CIDs).
+Each chunk is independently identifiable for deduplication and retrieval.
+"""
+
 import hashlib
 from typing import Iterator, Tuple
 
 CHUNK_SIZE = 256 * 1024  # 262,144 bytes
+
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()

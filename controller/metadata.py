@@ -61,3 +61,14 @@ def list_file_ids() -> list[str]:
     with SessionLocal() as session:
         rows = session.query(FileRecord.file_id).all()
         return [r[0] for r in rows]
+
+
+def delete_manifest(file_id: str) -> bool:
+    """Delete the manifest for *file_id*. Returns True if it existed."""
+    with SessionLocal() as session:
+        record = session.get(FileRecord, file_id)
+        if record is None:
+            return False
+        session.delete(record)
+        session.commit()
+        return True

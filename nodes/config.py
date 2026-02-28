@@ -1,5 +1,15 @@
+"""Configuration management for FS-Lite storage nodes.
+
+Reads environment variables:
+  - NODE_ID: Unique node identifier
+  - STORAGE_PATH: Local directory for fragment storage  
+  - BASE_LATENCY_MS: Simulated network latency
+  - MAX_STORAGE_MB: Storage capacity limit
+"""
+
 import os
 from pathlib import Path
+
 
 class NodeConfig:
     def __init__(self):

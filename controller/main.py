@@ -1,8 +1,20 @@
+"""FS-Lite Ground Controller — REST API for distributed file operations.
+
+Provides endpoints for:
+  - Cluster status monitoring
+  - File upload (multi-stage pipeline: compress → chunk → EC → encrypt → distribute)
+  - File download (async parallel fetch with streaming response)
+  - File management (list, info, delete)
+
+The controller orchestrates all communication with storage nodes and
+maintains a SQLite manifest database with file metadata.
+"""
+
 from fastapi import FastAPI, File, UploadFile, HTTPException
 from fastapi.responses import StreamingResponse
 from .node_registry import registry
-from .models import ClusterStatus, NodeStatus, UploadResponse
-from .metadata import init_db
+from .models import ClusterStatus, NodeStatus, UploadResponse, FileInfo, FileListResponse
+from .metadata import init_db, load_manifest, list_file_ids, delete_manifest
 from .services.file_service import upload_file, download_file
 
 app = FastAPI(title="Ground Controller")
@@ -74,3 +86,58 @@ async def download(file_id: str):
             "Content-Length": str(len(file_data)),
         },
     )
+
+
+@app.get("/files", response_model=FileListResponse)
+def list_files():
+    """List all uploaded files with summary info."""
+    file_ids = list_file_ids()
+    files = []
+    for fid in file_ids:
+        m = load_manifest(fid)
+        if m:
+            files.append(FileInfo(
+                file_id=fid,
+                filename=m.get("filename"),
+                original_size=m.get("original_size", 0),
+                compressed_size=m.get("compressed_size", 0),
+                file_hash=m.get("file_hash", ""),
+                merkle_root=m.get("merkle_root", ""),
+                total_chunks=m.get("total_chunks", 0),
+                group_count=m.get("group_count", 0),
+                K=m.get("K", 2),
+                N=m.get("N", 0),
+                created_at=m.get("created_at", ""),
+            ))
+    return FileListResponse(total=len(files), files=files)
+
+
+@app.get("/files/{file_id}", response_model=FileInfo)
+def file_info(file_id: str):
+    """Get details for a single file."""
+    m = load_manifest(file_id)
+    if m is None:
+        raise HTTPException(status_code=404, detail=f"File {file_id} not found")
+    return FileInfo(
+        file_id=file_id,
+        filename=m.get("filename"),
+        original_size=m.get("original_size", 0),
+        compressed_size=m.get("compressed_size", 0),
+        file_hash=m.get("file_hash", ""),
+        merkle_root=m.get("merkle_root", ""),
+        total_chunks=m.get("total_chunks", 0),
+        group_count=m.get("group_count", 0),
+        K=m.get("K", 2),
+        N=m.get("N", 0),
+        created_at=m.get("created_at", ""),
+    )
+
+
+@app.delete("/files/{file_id}")
+def delete_file(file_id: str):
+    """Delete a file's manifest (fragments remain on nodes)."""
+    m = load_manifest(file_id)
+    if m is None:
+        raise HTTPException(status_code=404, detail=f"File {file_id} not found")
+    delete_manifest(file_id)
+    return {"deleted": file_id}

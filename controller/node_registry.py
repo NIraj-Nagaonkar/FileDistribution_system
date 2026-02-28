@@ -1,3 +1,10 @@
+"""Node registry and health checker for FS-Lite controller.
+
+Maintains a cached view of cluster topology with 5-second TTL.
+Performs parallel health checks against all configured nodes via
+ThreadPoolExecutor to minimize latency.
+"""
+
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import List

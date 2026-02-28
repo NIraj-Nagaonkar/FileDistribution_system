@@ -1,3 +1,15 @@
+"""CubeSat Node Service — storage node REST API.
+
+Provides endpoints for:
+  - Health checks with capacity and latency metrics
+  - Fragment storage with hash verification
+  - Fragment retrieval
+  - Storage statistics
+
+Each node maintains its own local filesystem-based storage and
+simulates network latency based on BASE_LATENCY_MS configuration.
+"""
+
 import asyncio
 import base64
 

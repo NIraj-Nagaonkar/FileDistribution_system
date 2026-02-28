@@ -1,3 +1,14 @@
+"""Filesystem-based fragment storage manager for FS-Lite nodes.
+
+Manages local storage operations:
+  - Fragment persistence with hash verification
+  - Capacity tracking and enforcement
+  - Fragment retrieval
+  - Storage statistics
+
+Each fragment is stored as a separate .chunk file with base64 encoding.
+"""
+
 import base64
 import hashlib
 from pathlib import Path

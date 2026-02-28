@@ -1,3 +1,9 @@
+"""Configuration management for the FS-Lite controller.
+
+Parses the NODES environment variable to build the cluster topology.
+Format: node_1=http://localhost:8001,node_2=http://localhost:8002,...
+"""
+
 from typing import List
 import os
 

@@ -1,3 +1,9 @@
+"""Pydantic models for FS-Lite storage node API.
+
+Defines request/response schemas for fragment storage operations
+and health monitoring.
+"""
+
 from pydantic import BaseModel, Field
 
 

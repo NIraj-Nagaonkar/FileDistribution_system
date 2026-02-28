@@ -1,3 +1,12 @@
+"""Reed-Solomon erasure coding for FS-Lite (K=2, N=adaptive).
+
+Implements K=2 fixed data shards with adaptive N total shards based on
+available nodes. Uses zfec library for GF(2^8) Reed-Solomon encoding.
+
+Each chunk pair forms an EC group. If total chunks are odd, a dummy
+zero-padded chunk is appended to complete the final group.
+"""
+
 from typing import Iterator, List, Tuple
 from zfec import Decoder, Encoder
 
