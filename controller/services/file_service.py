@@ -3,7 +3,6 @@ from pathlib import Path
 
 
 def generate_file_id() -> str:
-    
     return str(uuid.uuid4())
 
 
