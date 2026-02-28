@@ -99,7 +99,7 @@ uv run python -m cli download <file_id> [--output <path>]
 
 | Argument | Description |
 |---|---|
-| `file_id` | The UUID returned during upload |
+| `file_id` | File UUID (full, partial, or row # from `ls`) |
 
 **Options:**
 
@@ -107,10 +107,24 @@ uv run python -m cli download <file_id> [--output <path>]
 |---|---|---|
 | `--output` | `-o` | Output file path (default: original filename) |
 
-**Example:**
+**File ID Resolution:**
+- **Full UUID**: `478b1049-383f-49ed-ab7c-d1550b34ed92`
+- **Partial ID**: `478b1049` (must be unique)
+- **Row number**: `1` (from `ls` command output)
+
+**Examples:**
 ```
-uv run python -m cli download a1b2c3d4-e5f6-7890-abcd-ef1234567890
-uv run python -m cli download a1b2c3d4... -o ./restored/report.pdf
+# Using row number from ls
+uv run python -m cli download 1
+
+# Using partial ID
+uv run python -m cli download 478b1049
+
+# Using full UUID
+uv run python -m cli download 478b1049-383f-49ed-ab7c-d1550b34ed92
+
+# With custom output path
+uv run python -m cli download 1 -o ./restored/report.pdf
 ```
 
 **Output:**
@@ -140,17 +154,19 @@ uv run python -m cli ls
 
 **Output:**
 ```
-                         📁 Uploaded Files
+                         FS-Lite — Files
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   #   File ID       Name          Size   Chunks  EC
+   #   ID         Name          Size   Chunks  EC
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   1   a1b2c3d4…     report.pdf    2.3 MB    10   K=2/N=4
-   2   e5f6a7b8…     image.png     845 KB     4   K=2/N=4
-   3   c9d0e1f2…     data.csv      156 KB     1   K=2/N=4
+   1   478b1049   README.md    10.1 KB    1    K=2/N=4
+   2   e5f6a7b8   image.png     845 KB    4    K=2/N=4
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  3 file(s) total
+  2 file(s) total
+  Tip: Use row # or partial ID with info/download/delete commands
 ```
+
+**Note:** The ID column shows only the first 8 characters. Use the row number (#) or partial ID for other commands.
 
 ---
 
@@ -162,7 +178,25 @@ Show detailed metadata for a specific file.
 uv run python -m cli info <file_id>
 ```
 
-**Output:**
+**Arguments:**
+
+| Argument | Description |
+|---|---|
+| `file_id` | File UUID (full, partial, or row # from `ls`) |
+
+**Examples:**
+```
+# Using row number
+uv run python -m cli info 1
+
+# Using partial ID
+uv run python -m cli info 478b1049
+
+# Using full UUID
+uv run python -m cli info 478b1049-383f-49ed-ab7c-d1550b34ed92
+```
+
+**Output:****
 ```
 ╭── File Details ───────────────────────────────────────╮
 │                                                       │
@@ -188,21 +222,37 @@ uv run python -m cli info <file_id>
 Delete a file's manifest from the cluster.
 
 ```
-uv run python -m cli delete <file_id>
-uv run python -m cli delete <file_id> --force    # skip confirmation
+uv run python -m cli delete <file_id> [--force]
 ```
+
+**Arguments:**
+
+| Argument | Description |
+|---|---|
+| `file_id` | File UUID (full, partial, or row # from `ls`) |
 
 **Options:**
 
 | Option | Short | Description |
 |---|---|---|
-| `--force` | `-f` | Skip the confirmation prompt |
+| `--force` | `-f` | Skip confirmation prompt |
 
-**Example:**
+**Examples:**
 ```
-$ uv run python -m cli delete a1b2c3d4-e5f6-7890-abcd-ef1234567890
-  Delete file a1b2c3d4-...? [y/N]: y
-✓ Deleted a1b2c3d4-e5f6-7890-abcd-ef1234567890
+# Delete with confirmation (using row number)
+uv run python -m cli delete 1
+
+# Force delete without confirmation (using partial ID)
+uv run python -m cli delete 478b1049 --force
+
+# Using full UUID
+uv run python -m cli delete 478b1049-383f-49ed-ab7c-d1550b34ed92 -f
+```
+
+**Output:**
+```
+Delete file 1? [y/N]: y
+✓ Deleted file 478b1049-383f-49ed-ab7c-d1550b34ed92
 ```
 
 > **Note:** This deletes only the manifest. Fragment data may still exist on nodes.

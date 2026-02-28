@@ -77,13 +77,16 @@ def status(
     tree = Tree("Nodes")
 
     for node in data["nodes"]:
+        storage_used = node.get('storage_used_mb') or 0
+        max_storage = node.get('max_storage_mb') or 0
+        latency = node.get('base_latency_ms') or '?'
+        
         label = (
             f"{_status_dot(node['status'])}  "
             f"{node['node_id']}  "
             f"{node['url']}  "
-            f"Storage: {node.get('storage_used_mb',0):.1f}/"
-            f"{node.get('max_storage_mb',0)} MB  "
-            f"Latency: {node.get('base_latency_ms','?')} ms"
+            f"Storage: {storage_used:.1f}/{max_storage} MB  "
+            f"Latency: {latency} ms"
         )
         tree.add(label)
 
@@ -161,23 +164,25 @@ def upload(
 
 @app.command()
 def download(
-    file_id: str,
-    output: Optional[Path] = typer.Option(None, "--output", "-o"),
+    file_id: str = typer.Argument(..., help="File ID (full UUID), partial ID, or row # from ls"),
+    output: Optional[str] = typer.Option(None, "--output", "-o"),
     base_url: Optional[str] = typer.Option(None, "--base-url", "-u"),
 ):
+    """Download a file from the distributed storage."""
     url = base_url or _base_url()
+    resolved_id = _resolve_file_id(file_id, url)
 
     console.print(f"Downloading {file_id}")
 
     try:
         with httpx.Client(base_url=url, timeout=300) as c:
-            info = c.get(f"/files/{file_id}")
+            info = c.get(f"/files/{resolved_id}")
             if info.status_code == 404:
                 console.print(f"{ERR} File not found")
                 raise typer.Exit(1)
 
             meta = info.json()
-            filename = meta.get("filename") or file_id
+            filename = meta.get("filename") or resolved_id
             expected = meta.get("original_size", 0)
 
             with Progress(
@@ -192,7 +197,7 @@ def download(
             ) as progress:
                 task = progress.add_task("Fetching", total=expected or None)
 
-                r = c.get(f"/download/{file_id}")
+                r = c.get(f"/download/{resolved_id}")
                 r.raise_for_status()
                 data = r.content
 
@@ -202,7 +207,7 @@ def download(
         console.print(f"{ERR} Download failed")
         raise typer.Exit(1)
 
-    out = output or Path(filename)
+    out = Path(output) if output else Path(filename)
 
     if out.exists():
         if not typer.confirm(f"{out} exists. Overwrite?"):
@@ -274,26 +279,70 @@ def list_files(
 
     console.print(table)
     console.print(f"\n{data['total']} file(s) total")
+    console.print("[dim]Tip: Use row # or partial ID with info/download/delete commands[/dim]")
 
 
 # ── INFO ────────────────────────────────────────────────────────────
 
 
+def _resolve_file_id(file_id_or_index: str, base_url: str) -> str:
+    """Resolve file ID from index number or partial/full UUID."""
+    # If it's a number, treat as index
+    if file_id_or_index.isdigit():
+        idx = int(file_id_or_index) - 1
+        try:
+            with httpx.Client(base_url=base_url, timeout=15) as c:
+                r = c.get("/files")
+                r.raise_for_status()
+                files = r.json()["files"]
+                if idx < 0 or idx >= len(files):
+                    console.print(f"{ERR} Index out of range (1-{len(files)})")
+                    raise typer.Exit(1)
+                return files[idx]["file_id"]
+        except Exception as e:
+            console.print(f"{ERR} Cannot resolve file index: {e}")
+            raise typer.Exit(1)
+    
+    # If it's a partial UUID (< 36 chars), try to match
+    if len(file_id_or_index) < 36:
+        try:
+            with httpx.Client(base_url=base_url, timeout=15) as c:
+                r = c.get("/files")
+                r.raise_for_status()
+                files = r.json()["files"]
+                matches = [f for f in files if f["file_id"].startswith(file_id_or_index)]
+                if len(matches) == 0:
+                    console.print(f"{ERR} No file found matching '{file_id_or_index}'")
+                    raise typer.Exit(1)
+                if len(matches) > 1:
+                    console.print(f"{ERR} Ambiguous ID - {len(matches)} files match '{file_id_or_index}'")
+                    raise typer.Exit(1)
+                return matches[0]["file_id"]
+        except httpx.HTTPError as e:
+            console.print(f"{ERR} Cannot resolve file ID: {e}")
+            raise typer.Exit(1)
+    
+    # Full UUID
+    return file_id_or_index
+
+
 @app.command()
 def info(
-    file_id: str,
+    file_id: str = typer.Argument(..., help="File ID (full UUID), partial ID, or row # from ls"),
     base_url: Optional[str] = typer.Option(None, "--base-url", "-u"),
 ):
+    """Show detailed information about a file."""
     url = base_url or _base_url()
+    resolved_id = _resolve_file_id(file_id, url)
 
     try:
         with httpx.Client(base_url=url, timeout=15) as c:
-            r = c.get(f"/files/{file_id}")
+            r = c.get(f"/files/{resolved_id}")
             if r.status_code == 404:
                 console.print(f"{ERR} File not found")
                 raise typer.Exit(1)
             r.raise_for_status()
-    except Exception:
+    except httpx.HTTPError:
         console.print(f"{ERR} Cannot retrieve file info")
         raise typer.Exit(1)
 
@@ -325,11 +374,13 @@ def info(
 
 @app.command()
 def delete(
-    file_id: str,
+    file_id: str = typer.Argument(..., help="File ID (full UUID), partial ID, or row # from ls"),
     force: bool = typer.Option(False, "--force", "-f"),
     base_url: Optional[str] = typer.Option(None, "--base-url", "-u"),
 ):
+    """Delete a file from the distributed storage."""
     url = base_url or _base_url()
+    resolved_id = _resolve_file_id(file_id, url)
 
     if not force:
         if not typer.confirm(f"Delete file {file_id}?"):
@@ -337,7 +388,7 @@ def delete(
 
     try:
         with httpx.Client(base_url=url, timeout=15) as c:
-            r = c.delete(f"/files/{file_id}")
+            r = c.delete(f"/files/{resolved_id}")
             if r.status_code == 404:
                 console.print(f"{ERR} File not found")
                 raise typer.Exit(1)
