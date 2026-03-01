@@ -43,6 +43,7 @@ async def health():
         storage_used_mb=storage.storage_used_mb(),
         max_storage_mb=config.max_storage_mb,
         base_latency_ms=config.base_latency_ms,
+        fragment_count=storage.total_chunks(),
     )
 
 
@@ -94,3 +95,39 @@ async def stats():
         total_chunks=storage.total_chunks(),
         storage_used_mb=storage.storage_used_mb(),
     )
+
+
+@app.get("/chunks")
+async def list_chunks():
+    """List all stored fragments with their sizes."""
+    await simulate_latency()
+    chunks = []
+    for path in storage.base_path.glob("*.chunk"):
+        chunks.append({
+            "chunk_id": path.stem,
+            "size_bytes": path.stat().st_size,
+        })
+    chunks.sort(key=lambda c: c["chunk_id"])
+    return {"node_id": config.node_id, "chunks": chunks}
+
+
+@app.delete("/chunks/{chunk_id}")
+async def delete_chunk(chunk_id: str):
+    """Delete a single fragment from this node."""
+    await simulate_latency()
+    path = storage.base_path / f"{chunk_id}.chunk"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Chunk not found")
+    path.unlink()
+    return {"node_id": config.node_id, "chunk_id": chunk_id, "deleted": True}
+
+
+@app.delete("/purge")
+async def purge():
+    """Delete ALL fragments from this node."""
+    await simulate_latency()
+    count = 0
+    for path in storage.base_path.glob("*.chunk"):
+        path.unlink()
+        count += 1
+    return {"node_id": config.node_id, "deleted_chunks": count}

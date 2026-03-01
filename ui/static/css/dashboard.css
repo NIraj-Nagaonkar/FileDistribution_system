@@ -1,0 +1,381 @@
+/* ── Dashboard View ─────────────────────────────────────────────── */
+
+.dashboard-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+/* ── Metrics Strip ──────────────────────────────────────────────── */
+
+.dash-metrics {
+  display: flex;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.dash-metric {
+  flex: 1;
+  min-width: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-md) var(--space-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: border-color 0.3s ease;
+}
+
+.dash-metric:hover {
+  border-color: var(--accent-dim);
+}
+
+.dash-metric-value {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.2;
+}
+
+.dash-metric-dim {
+  font-size: 0.85em;
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.dash-metric-label {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* ── Split Layout ───────────────────────────────────────────────── */
+
+.dash-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-lg);
+  min-height: 460px;
+}
+
+/* ── Left Panel: Upload + Files ─────────────────────────────────── */
+
+.dash-left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.dash-upload-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  padding: var(--space-2xl) var(--space-lg);
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  cursor: pointer;
+  transition: border-color 0.3s ease, background 0.3s ease;
+  flex: 1;
+  min-height: 200px;
+}
+
+.dash-upload-zone:hover,
+.dash-upload-zone.dragover {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.dash-upload-icon {
+  font-size: 2rem;
+  opacity: 0.7;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-dim);
+  color: var(--accent);
+  transition: transform 0.3s ease;
+}
+
+.dash-upload-zone:hover .dash-upload-icon {
+  transform: translateY(-2px);
+}
+
+.dash-upload-text {
+  font-size: 0.9rem;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.dash-upload-hint {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-3);
+  text-align: center;
+}
+
+/* Section headers */
+.dash-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding-bottom: var(--space-sm);
+  border-bottom: 1px solid var(--border);
+}
+
+.dash-section-count {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--accent);
+  background: var(--accent-bg);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+/* File list */
+.dash-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  flex: 1;
+  overflow: hidden;
+}
+
+.dash-file-table-wrap {
+  overflow-y: auto;
+  max-height: 320px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.dash-file-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.dash-file-table th {
+  text-align: left;
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--bg-elevated);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.dash-file-table td {
+  padding: var(--space-xs) var(--space-sm);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.dash-file-table tbody tr {
+  transition: background 0.15s ease;
+}
+
+.dash-file-table tbody tr:hover {
+  background: var(--bg-surface);
+}
+
+.dash-file-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.dash-fname {
+  font-weight: 500;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+
+.dash-fid {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-3);
+}
+
+.dash-fsize {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+
+.dash-factions {
+  display: flex;
+  gap: 4px;
+}
+
+.dash-factions .btn {
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  min-width: unset;
+}
+
+/* ── Right Panel: Topology ──────────────────────────────────────── */
+
+.dash-right {
+  display: flex;
+  flex-direction: column;
+}
+
+.topology-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: border-color 0.3s ease;
+}
+
+.topology-container:hover {
+  border-color: var(--border-light);
+}
+
+.topology-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: 1px solid var(--border);
+}
+
+.topology-title {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.topology-count {
+  font-size: 0.68rem;
+}
+
+.topology-svg {
+  flex: 1;
+  width: 100%;
+  min-height: 380px;
+}
+
+.topology-canvas {
+  flex: 1;
+  display: block;
+  width: 100%;
+  min-height: 460px;
+}
+
+/* ── Bottom: Activity Feed ──────────────────────────────────────── */
+
+.dash-activity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.dash-events {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dash-event {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 6px var(--space-md);
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  transition: background 0.15s ease;
+}
+
+.dash-event:hover {
+  background: var(--bg-card);
+}
+
+.dash-event-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dash-event-dot.UPLOAD,
+.dash-event-dot.INFO { background: var(--accent); }
+.dash-event-dot.DOWN,
+.dash-event-dot.CRIT { background: var(--red); }
+.dash-event-dot.WARN { background: var(--amber); }
+.dash-event-dot.HEAL { background: var(--cyan); }
+
+.dash-event-msg {
+  flex: 1;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dash-event-time {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-3);
+}
+
+/* ── Responsive ─────────────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .dash-split {
+    grid-template-columns: 1fr;
+  }
+
+  .dash-metrics {
+    flex-wrap: wrap;
+  }
+
+  .dash-metric {
+    min-width: 80px;
+  }
+
+  .topology-svg {
+    min-height: 300px;
+  }
+}
+
+@media (max-width: 600px) {
+  .dash-metrics {
+    gap: var(--space-sm);
+  }
+
+  .dash-metric-value {
+    font-size: 1.2rem;
+  }
+}

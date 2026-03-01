@@ -1,0 +1,502 @@
+/* ── Playground View ────────────────────────────────────────────── */
+
+.pg-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  height: calc(100vh - 56px - 48px); /* navbar + footer */
+  overflow: hidden;
+}
+
+/* ── Toolbar ────────────────────────────────────────────────────── */
+
+.pg-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-card);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  flex-shrink: 0;
+}
+
+.pg-toolbar-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-1);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.pg-icon {
+  color: var(--accent);
+  font-size: 1rem;
+}
+
+.pg-toolbar-actions {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+/* ── Split Layout ───────────────────────────────────────────────── */
+
+.pg-split {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  flex: 1;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+/* ── Left: Controls ─────────────────────────────────────────────── */
+
+.pg-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow-y: auto;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+}
+
+/* ── Panel ──────────────────────────────────────────────────────── */
+
+.pg-panel {
+  border-bottom: 1px solid var(--border);
+  padding: var(--space-md);
+}
+
+.pg-panel-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: var(--space-sm);
+}
+
+.pg-badge {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--accent);
+  background: var(--accent-bg);
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-weight: 500;
+}
+
+/* ── Command Buttons ────────────────────────────────────────────── */
+
+.pg-btn-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: var(--space-xs);
+}
+
+.pg-cmd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: var(--space-sm) var(--space-xs);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  color: var(--text-1);
+}
+
+.pg-cmd:hover:not(:disabled) {
+  border-color: var(--accent-dim);
+  background: var(--bg-elevated);
+}
+
+.pg-cmd:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pg-cmd-icon {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.pg-cmd-label {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Small inline command buttons */
+
+.pg-cmd-sm {
+  padding: 4px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.pg-cmd-sm:hover:not(:disabled) {
+  border-color: var(--accent-dim);
+  color: var(--text-1);
+}
+
+.pg-cmd-sm:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pg-cmd-sm.pg-danger:hover:not(:disabled) {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+/* ── File List ──────────────────────────────────────────────────── */
+
+.pg-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.pg-file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px var(--space-sm);
+  border-radius: var(--radius-sm);
+  transition: background 0.15s ease;
+}
+
+.pg-file-row:hover {
+  background: var(--bg-card);
+}
+
+.pg-file-name {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.pg-file-actions {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.pg-mini {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text-3);
+  cursor: pointer;
+  font-size: 0.72rem;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.pg-mini:hover:not(:disabled) {
+  color: var(--accent);
+  border-color: var(--border);
+}
+
+.pg-mini.pg-danger:hover:not(:disabled) {
+  color: var(--red);
+  border-color: var(--red);
+}
+
+.pg-mini:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* ── Node List ──────────────────────────────────────────────────── */
+
+.pg-node-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: var(--space-sm);
+}
+
+.pg-node-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 5px var(--space-sm);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.pg-node-row:hover {
+  background: var(--bg-card);
+}
+
+.pg-node-row.active {
+  background: var(--bg-elevated);
+  border-left: 2px solid var(--accent);
+}
+
+.pg-node-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.pg-node-dot.online {
+  background: var(--accent);
+}
+
+.pg-node-dot.offline {
+  background: var(--red);
+}
+
+.pg-node-name {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-1);
+}
+
+.pg-node-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  padding-top: var(--space-xs);
+}
+
+/* ── Add Node Form ──────────────────────────────────────────────── */
+
+.pg-add-node {
+  display: flex;
+  gap: var(--space-xs);
+  padding: var(--space-xs) 0;
+  align-items: center;
+}
+
+.pg-input {
+  flex: 1;
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-1);
+  outline: none;
+  min-width: 0;
+}
+
+.pg-input:focus {
+  border-color: var(--accent-dim);
+}
+
+.pg-input::placeholder {
+  color: var(--text-3);
+}
+
+/* ── Chunk List ─────────────────────────────────────────────────── */
+
+.pg-chunk-list {
+  margin-top: var(--space-sm);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-sm);
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.pg-chunk-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: var(--space-xs);
+}
+
+.pg-chunk-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 3px var(--space-sm);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  border-radius: var(--radius-sm);
+  transition: background 0.15s ease;
+}
+
+.pg-chunk-row:hover {
+  background: var(--bg-card);
+}
+
+.pg-chunk-row.dim {
+  color: var(--text-3);
+  font-style: italic;
+}
+
+.pg-chunk-id {
+  color: var(--text-2);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.pg-chunk-size {
+  color: var(--text-3);
+  flex-shrink: 0;
+}
+
+/* ── Right: Terminal ────────────────────────────────────────────── */
+
+.pg-terminal-wrap {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-deep);
+}
+
+.pg-terminal-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 6px var(--space-md);
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.pg-terminal-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.pg-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.pg-dot.red { background: #ff5f57; }
+.pg-dot.yellow { background: #febc2e; }
+.pg-dot.green { background: #28c840; }
+
+.pg-terminal-title {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-3);
+  text-align: center;
+}
+
+.pg-terminal-badge {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--text-3);
+}
+
+/* ── Terminal output ────────────────────────────────────────────── */
+
+.pg-term {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-md);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.7;
+}
+
+.pg-line {
+  display: flex;
+  gap: var(--space-sm);
+  white-space: pre;
+}
+
+.pg-ts {
+  color: var(--text-3);
+  flex-shrink: 0;
+  user-select: none;
+  opacity: 0.6;
+  font-size: 0.68rem;
+}
+
+.pg-msg {
+  flex: 1;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* Line type colours */
+.pg-line.ok   .pg-msg { color: var(--accent); }
+.pg-line.err  .pg-msg { color: var(--red); }
+.pg-line.info .pg-msg { color: var(--cyan); font-weight: 600; }
+.pg-line.warn .pg-msg { color: var(--amber); }
+.pg-line.dim  .pg-msg { color: var(--text-3); }
+
+/* ── Scrollbar styling ──────────────────────────────────────────── */
+
+.pg-term::-webkit-scrollbar,
+.pg-controls::-webkit-scrollbar,
+.pg-chunk-list::-webkit-scrollbar,
+.pg-file-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.pg-term::-webkit-scrollbar-thumb,
+.pg-controls::-webkit-scrollbar-thumb,
+.pg-chunk-list::-webkit-scrollbar-thumb,
+.pg-file-list::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 99px;
+}
+
+/* ── Responsive ─────────────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .pg-split {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .pg-controls {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    max-height: 300px;
+    overflow-y: auto;
+  }
+}

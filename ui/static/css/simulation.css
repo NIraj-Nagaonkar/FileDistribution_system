@@ -1,0 +1,130 @@
+/* ── Simulation View ────────────────────────────────────────────── */
+
+.simulation-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+/* Simulation controls */
+.sim-controls {
+  display: flex;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+/* Node sim cards */
+.sim-node-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-md);
+}
+
+.sim-node-card {
+  padding: var(--space-lg);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  transition: all 0.3s var(--ease-out);
+}
+
+.sim-node-card.failed {
+  border-color: var(--red);
+  background: rgba(255,68,85,0.04);
+}
+
+.sim-node-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-md);
+}
+
+.sim-node-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.sim-node-status {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.sim-node-status.online {
+  background: rgba(0,255,136,0.1);
+  color: var(--accent);
+}
+
+.sim-node-status.offline {
+  background: rgba(255,68,85,0.1);
+  color: var(--red);
+}
+
+.sim-node-info {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-2);
+  margin-bottom: var(--space-md);
+  line-height: 1.6;
+}
+
+.sim-node-actions {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+/* Simulation log */
+.sim-log {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+}
+
+.sim-log-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sim-log-body {
+  padding: var(--space-sm);
+  max-height: 350px;
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  line-height: 1.7;
+}
+
+/* Heal visualization */
+.heal-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0,255,136,0.08);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+/* ── Responsive ─────────────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .sim-node-grid { grid-template-columns: 1fr; }
+}

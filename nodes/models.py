@@ -25,6 +25,7 @@ class HealthResponse(BaseModel):
     storage_used_mb: float
     max_storage_mb: int
     base_latency_ms: int #temopral latency in ms to simulate processing time
+    fragment_count: int = 0
 
 
 class StatsResponse(BaseModel):

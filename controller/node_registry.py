@@ -36,6 +36,7 @@ class NodeRegistry:
                 "storage_used_mb": data.get("storage_used_mb"),
                 "max_storage_mb": data.get("max_storage_mb"),
                 "base_latency_ms": data.get("base_latency_ms"),
+                "fragment_count": data.get("fragment_count", 0),
             }
 
         except Exception:
@@ -46,6 +47,7 @@ class NodeRegistry:
                 "storage_used_mb": None,
                 "max_storage_mb": None,
                 "base_latency_ms": None,
+                "fragment_count": 0,
             }
 
     def get_cluster_status(self, force: bool = False) -> List[dict]:

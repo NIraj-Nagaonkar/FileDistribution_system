@@ -1,0 +1,183 @@
+/* ── Mission Control View ───────────────────────────────────────── */
+
+.mission-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+/* Cluster overview cards */
+.cluster-overview {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-md);
+}
+
+.overview-card {
+  padding: var(--space-lg);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  text-align: center;
+  transition: border-color 0.3s;
+}
+
+.overview-card:hover {
+  border-color: var(--accent);
+}
+
+.overview-value {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.overview-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: var(--space-xs);
+}
+
+/* Node health grid */
+.node-health-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-md);
+}
+
+.health-card {
+  padding: var(--space-lg);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  transition: all 0.3s var(--ease-out);
+}
+
+.health-card:hover {
+  border-color: var(--accent);
+}
+
+.health-card.offline {
+  opacity: 0.6;
+  border-color: var(--red);
+}
+
+.health-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-md);
+}
+
+.health-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.health-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.health-dot.online  { background: var(--accent); box-shadow: 0 0 6px var(--accent-glow); }
+.health-dot.offline { background: var(--red); }
+
+.health-url {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-3);
+}
+
+/* Storage bar */
+.storage-bar {
+  margin-bottom: var(--space-sm);
+}
+
+.storage-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-2);
+  margin-bottom: var(--space-xs);
+}
+
+.storage-bar-track {
+  height: 8px;
+  background: var(--bg-elevated);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.storage-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+  transition: width 0.5s var(--ease-out);
+}
+
+.storage-bar-fill.warning { background: var(--amber); }
+.storage-bar-fill.danger  { background: var(--red); }
+
+/* Health stats row */
+.health-stats {
+  display: flex;
+  gap: var(--space-md);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-2);
+  margin-top: var(--space-sm);
+}
+
+.health-stat-value {
+  color: var(--text-1);
+  font-weight: 500;
+}
+
+/* Recent events feed */
+.events-feed {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+}
+
+.events-feed-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.events-feed-body {
+  padding: var(--space-sm);
+  max-height: 350px;
+  overflow-y: auto;
+}
+
+/* ── Responsive ─────────────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .cluster-overview { grid-template-columns: repeat(2, 1fr); }
+  .node-health-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+  .cluster-overview { grid-template-columns: 1fr; }
+}

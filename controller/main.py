@@ -5,24 +5,43 @@ Provides endpoints for:
   - File upload (multi-stage pipeline: compress → chunk → EC → encrypt → distribute)
   - File download (async parallel fetch with streaming response)
   - File management (list, info, delete)
+  - Node management (proxy, add, remove, purge, chunks)
+  - Pipeline lifecycle (verbose upload/download with stage telemetry)
+  - System events feed for the Terminal UI
 
 The controller orchestrates all communication with storage nodes and
 maintains a SQLite manifest database with file metadata.
 """
 
+import pathlib
+
+import httpx
 from fastapi import FastAPI, File, UploadFile, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 from .node_registry import registry
 from .models import ClusterStatus, NodeStatus, UploadResponse, FileInfo, FileListResponse
 from .metadata import init_db, load_manifest, list_file_ids, delete_manifest
-from .services.file_service import upload_file, download_file
+from .services.file_service import upload_file, download_file, upload_file_verbose, download_file_verbose
+from .events import add_event, get_events
 
 app = FastAPI(title="Ground Controller")
+
+# CORS — allow the UI dev server (if any) and same-origin requests
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.on_event("startup")
 def on_startup():
     init_db()
+    add_event("INFO", "controller", "Ground Controller initialised")
 
 
 @app.get("/cluster", response_model=ClusterStatus)
@@ -49,10 +68,13 @@ async def upload(file: UploadFile = File(...)):
     try:
         result = upload_file(file_bytes, filename=file.filename)
     except ValueError as e:
+        add_event("CRIT", "controller", f'Upload failed: {e}')
         raise HTTPException(status_code=503, detail=str(e))
     except Exception as e:
+        add_event("CRIT", "controller", f'Upload failed: {e}')
         raise HTTPException(status_code=500, detail=f"Upload failed: {e}")
 
+    add_event("UPLOAD", "controller", f'Uploaded "{file.filename}" → {result["file_id"][:8]}')
     return UploadResponse(file_id=result["file_id"])
 
 
@@ -70,6 +92,7 @@ async def download(file_id: str):
     filename = result["filename"] or file_id
     file_data = result["data"]
     file_hash = result.get("file_hash", "")
+    add_event("DOWN", "controller", f'Downloaded "{filename}"')
 
     async def _stream():
         """Yield the reconstructed file in 256 KB chunks."""
@@ -140,4 +163,173 @@ def delete_file(file_id: str):
     if m is None:
         raise HTTPException(status_code=404, detail=f"File {file_id} not found")
     delete_manifest(file_id)
+    add_event("WARN", "controller", f'Deleted file {file_id[:8]}')
     return {"deleted": file_id}
+
+
+# ── Events Endpoint ──────────────────────────────────────────────
+
+@app.get("/events")
+def list_events(limit: int = 100):
+    """Return recent system events for the Terminal UI."""
+    return {"events": get_events(limit)}
+
+
+# ── Node Management Proxy ────────────────────────────────────────
+# The browser cannot call node ports directly (CORS), so we proxy
+# all node-level operations through the controller.
+
+
+def _find_node(node_id: str) -> dict:
+    """Look up a node by ID. Raises 404 if not found."""
+    for n in registry.nodes:
+        if n["node_id"] == node_id:
+            return n
+    raise HTTPException(status_code=404, detail=f"Node {node_id} not found")
+
+
+@app.get("/nodes/{node_id}/health")
+def proxy_node_health(node_id: str):
+    node = _find_node(node_id)
+    try:
+        r = httpx.get(f"{node['url']}/health", timeout=10)
+        r.raise_for_status()
+        return r.json()
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Node unreachable: {e}")
+
+
+@app.get("/nodes/{node_id}/stats")
+def proxy_node_stats(node_id: str):
+    node = _find_node(node_id)
+    try:
+        r = httpx.get(f"{node['url']}/stats", timeout=10)
+        r.raise_for_status()
+        return r.json()
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Node unreachable: {e}")
+
+
+@app.get("/nodes/{node_id}/chunks")
+def proxy_node_chunks(node_id: str):
+    node = _find_node(node_id)
+    try:
+        r = httpx.get(f"{node['url']}/chunks", timeout=10)
+        r.raise_for_status()
+        return r.json()
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Node unreachable: {e}")
+
+
+@app.delete("/nodes/{node_id}/chunks/{chunk_id}")
+def proxy_delete_chunk(node_id: str, chunk_id: str):
+    node = _find_node(node_id)
+    try:
+        r = httpx.delete(f"{node['url']}/chunks/{chunk_id}", timeout=10)
+        r.raise_for_status()
+        registry.invalidate_cache()
+        return r.json()
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Node unreachable: {e}")
+
+
+@app.delete("/nodes/{node_id}/purge")
+def proxy_purge_node(node_id: str):
+    node = _find_node(node_id)
+    try:
+        r = httpx.delete(f"{node['url']}/purge", timeout=30)
+        r.raise_for_status()
+        registry.invalidate_cache()
+        add_event("WARN", node_id, f"Purged all fragments from {node_id}")
+        return r.json()
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Node unreachable: {e}")
+
+
+# ── Node Add / Remove ───────────────────────────────────────────
+
+
+class AddNodeRequest(BaseModel):
+    node_id: str
+    url: str
+
+
+@app.post("/nodes")
+def add_node(req: AddNodeRequest):
+    """Dynamically add a node to the cluster topology."""
+    for n in registry.nodes:
+        if n["node_id"] == req.node_id:
+            raise HTTPException(status_code=409, detail=f"Node {req.node_id} already exists")
+    registry.nodes.append({"node_id": req.node_id, "url": req.url})
+    registry.invalidate_cache()
+    add_event("INFO", "controller", f"Added node {req.node_id} ({req.url})")
+    return {"added": req.node_id}
+
+
+@app.delete("/nodes/{node_id}")
+def remove_node(node_id: str):
+    """Permanently remove a node from the cluster (simulates node loss)."""
+    idx = None
+    for i, n in enumerate(registry.nodes):
+        if n["node_id"] == node_id:
+            idx = i
+            break
+    if idx is None:
+        raise HTTPException(status_code=404, detail=f"Node {node_id} not found")
+    removed = registry.nodes.pop(idx)
+    registry.invalidate_cache()
+    add_event("CRIT", "controller", f"Removed node {node_id} — fragments on that node are LOST")
+    return {"removed": node_id, "url": removed["url"]}
+
+
+# ── Verbose Upload / Download (pipeline lifecycle) ───────────────
+
+
+@app.post("/upload-verbose")
+async def upload_verbose(file: UploadFile = File(...)):
+    """Upload with detailed pipeline stage telemetry."""
+    file_bytes = await file.read()
+    if not file_bytes:
+        raise HTTPException(status_code=400, detail="Empty file")
+    try:
+        result = upload_file_verbose(file_bytes, filename=file.filename)
+    except ValueError as e:
+        add_event("CRIT", "controller", f'Upload failed: {e}')
+        raise HTTPException(status_code=503, detail=str(e))
+    except Exception as e:
+        add_event("CRIT", "controller", f'Upload failed: {e}')
+        raise HTTPException(status_code=500, detail=f"Upload failed: {e}")
+
+    add_event("UPLOAD", "controller", f'Uploaded "{file.filename}" → {result["file_id"][:8]}')
+    return result
+
+
+@app.get("/download-verbose/{file_id}")
+async def download_verbose(file_id: str):
+    """Download with detailed pipeline stage telemetry (returns JSON, not file)."""
+    try:
+        result = await download_file_verbose(file_id)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Download failed: {e}")
+
+    add_event("DOWN", "controller", f'Downloaded "{result["filename"]}"')
+    # Return the stages but NOT the binary data
+    return {
+        "file_id": file_id,
+        "filename": result["filename"],
+        "size": result["size"],
+        "file_hash": result["file_hash"],
+        "stages": result["stages"],
+    }
+
+
+# ── Static UI Serving ────────────────────────────────────────────
+# Must be mounted LAST so API routes take priority.
+
+_ui_dir = pathlib.Path(__file__).resolve().parent.parent / "ui"
+if _ui_dir.is_dir():
+    app.mount("/", StaticFiles(directory=str(_ui_dir), html=True), name="ui")

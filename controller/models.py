@@ -14,6 +14,7 @@ class NodeStatus(BaseModel):
     storage_used_mb: float | None = None
     max_storage_mb: int | None = None
     base_latency_ms: int | None = None
+    fragment_count: int = 0
 
 class ClusterStatus(BaseModel):
     total_nodes: int
