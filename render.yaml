@@ -1,0 +1,17 @@
+# ─────────────────────────────────────────────
+# geeksFile — Render.com Blueprint (IaC)
+# https://render.com/docs/blueprint-spec
+# ─────────────────────────────────────────────
+
+services:
+  - type: web
+    name: geeksfile
+    runtime: python
+    region: oregon
+    plan: free
+    buildCommand: "pip install uv && uv sync --no-dev"
+    startCommand: "bash render-start.sh"
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.0"
+    autoDeploy: true
