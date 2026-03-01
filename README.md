@@ -1,72 +1,70 @@
-# FS-Lite — Distributed File System
+# geeksFile — Distributed File System
 
-A lightweight distributed file system with erasure coding, encryption, and intelligent placement for the COSMEON hackathon.
+A lightweight distributed file system with erasure coding, encryption, and intelligent placement.
 
 ## Features
 
 - **Adaptive Erasure Coding**: K=2 Reed-Solomon with dynamic N based on cluster size
 - **AES-256-GCM Encryption**: Per-file keys with unique nonces per fragment
-- **CRUSH-Lite Placement**: Hash-weighted deterministic fragment distribution
+- **CRUSH-Lite Placement**: Hash-weighted, node-diverse fragment distribution
 - **Merkle Tree Verification**: SHA-256 tree for tamper detection
 - **LZ4 Compression**: Fast compression before chunking
 - **Async Parallel Fetch**: `asyncio.gather()` for concurrent downloads
 - **Streaming Response**: 256 KB chunked transfer for efficient delivery
 - **Fragment LRU Cache**: 512-item in-memory cache for hot fragments
-- **CLI/TUI**: Rich terminal interface with 6 commands
+- **Web UI**: Preact SPA with Dashboard (force-directed graph) and Playground (interactive terminal)
+- **CLI**: Rich terminal interface with 6 commands
+- **Dynamic Nodes**: Add/remove storage nodes at runtime (spawns real processes)
 
 ## Architecture
 
 ```
-┌─────────────┐
-│  CLI/TUI    │  ← typer + rich (status, upload, download, ls, info, delete)
-└──────┬──────┘
-       │
-┌──────▼──────────────┐
-│  Ground Controller  │  ← FastAPI (REST API + orchestration)
-│  (Port 9000)        │
-└──────┬──────────────┘
-       │
-       ├──────────────────────────────────┐
-       │                                  │
-┌──────▼────────┐                 ┌──────▼────────┐
-│  Node 1:8001  │  ←─────────────→│  Node 2:8002  │
-│  (Storage)    │                 │  (Storage)    │
-└───────────────┘                 └───────────────┘
-       │                                  │
-┌──────▼────────┐                 ┌──────▼────────┐
-│  Node 3:8003  │                 │  Node 4:8004  │
-│  (Storage)    │                 │  (Storage)    │
-└───────────────┘                 └───────────────┘
+┌───────────────────────┐
+│   Web UI (Preact SPA) │  ← Dashboard + Playground
+│   :9000 (static)      │
+└───────────┬───────────┘
+            │
+┌───────────▼───────────┐
+│   Ground Controller   │  ← FastAPI (REST API + orchestration)
+│   :9000               │
+└───────────┬───────────┘
+            │
+  ┌─────────┼─────────┐
+  │         │         │
+┌─▼──┐   ┌─▼──┐   ┌──▼─┐   ┌────┐
+│ N1 │   │ N2 │   │ N3 │   │ N4 │   ← Storage Nodes (FastAPI)
+│8001│   │8002│   │8003│   │8004│      + dynamically added nodes
+└────┘   └────┘   └────┘   └────┘
 ```
 
 ## Upload Pipeline
 
 ```
 File bytes
-  ↓ LZ4 compress (level 0, fast)
-  ↓ Split into 256 KB chunks
-  ↓ SHA-256 CID per chunk
-  ↓ Reed-Solomon encode (K=2, N=4-6)
-  ↓ AES-256-GCM encrypt each fragment
-  ↓ CRUSH-Lite placement (health-weighted)
-  ↓ ThreadPoolExecutor parallel distribution
-  ↓ Build SHA-256 Merkle tree
-  ↓ SQLite manifest persistence
+  → LZ4 compress
+  → Split into 256 KB chunks
+  → SHA-256 CID per chunk
+  → Reed-Solomon encode (K=2, N=adaptive)
+  → AES-256-GCM encrypt each fragment
+  → CRUSH-Lite placement (node-diverse: N distinct nodes/group)
+  → ThreadPoolExecutor parallel distribution
+  → SHA-256 Merkle tree
+  → SQLite manifest persistence
 ```
 
 ## Download Pipeline
 
 ```
 File ID
-  ↓ Load manifest from SQLite
-  ↓ Check fragment LRU cache
-  ↓ asyncio.gather() parallel fetch (K fragments per group)
-  ↓ AES-256-GCM decrypt
-  ↓ Reed-Solomon decode
-  ↓ Reassemble chunks
-  ↓ LZ4 decompress
-  ↓ Merkle tree verification
-  ↓ StreamingResponse (256 KB chunks)
+  → Load manifest from SQLite
+  → Check fragment LRU cache
+  → asyncio.gather() parallel fetch (K fragments per group)
+  → AES-256-GCM decrypt
+  → Reed-Solomon decode
+  → Reassemble chunks
+  → LZ4 decompress
+  → Merkle tree verification
+  → StreamingResponse (256 KB chunks)
 ```
 
 ## Quick Start
@@ -74,237 +72,178 @@ File ID
 ### 1. Install Dependencies
 
 ```powershell
-# Using uv package manager
 uv sync
 ```
 
-### 2. Start Storage Nodes
+### 2. Start the Cluster
 
 ```powershell
-# Terminal 1 - Node 1
-$env:NODE_ID="node_1"; $env:STORAGE_PATH="storage/node_1"; $env:BASE_LATENCY_MS="30"; $env:MAX_STORAGE_MB="500"
-uv run uvicorn nodes.main:app --port 8001
-
-# Terminal 2 - Node 2
-$env:NODE_ID="node_2"; $env:STORAGE_PATH="storage/node_2"; $env:BASE_LATENCY_MS="50"; $env:MAX_STORAGE_MB="500"
-uv run uvicorn nodes.main:app --port 8002
-
-# Terminal 3 - Node 3
-$env:NODE_ID="node_3"; $env:STORAGE_PATH="storage/node_3"; $env:BASE_LATENCY_MS="70"; $env:MAX_STORAGE_MB="500"
-uv run uvicorn nodes.main:app --port 8003
-
-# Terminal 4 - Node 4
-$env:NODE_ID="node_4"; $env:STORAGE_PATH="storage/node_4"; $env:BASE_LATENCY_MS="40"; $env:MAX_STORAGE_MB="500"
-uv run uvicorn nodes.main:app --port 8004
+.\start.ps1
 ```
 
-### 3. Start Controller
+This starts 4 storage nodes (ports 8001–8004) and the controller (port 9000) as background processes. Logs are written to `logs/`.
+
+### 3. Open the Web UI
+
+Navigate to [http://localhost:9000](http://localhost:9000) — enter any identifier to access the console.
+
+- **Dashboard**: Force-directed cluster graph, upload zone, file management
+- **Playground**: Interactive terminal with full pipeline lifecycle telemetry
+
+### 4. Use the CLI
 
 ```powershell
-# Terminal 5 - Controller
-$env:NODES="node_1=http://localhost:8001,node_2=http://localhost:8002,node_3=http://localhost:8003,node_4=http://localhost:8004"
-uv run uvicorn controller.main:app --port 9000
+uv run python -m cli status       # Cluster health
+uv run python -m cli upload FILE  # Upload a file
+uv run python -m cli ls           # List files
+uv run python -m cli info ID      # File details
+uv run python -m cli download ID -o out.bin  # Download
+uv run python -m cli delete ID --force       # Delete
 ```
 
-### 4. Use CLI
+### 5. Stop the Cluster
 
 ```powershell
-# Check cluster status
-uv run python -m cli status
-
-# Upload a file
-uv run python -m cli upload myfile.txt
-
-# List all files
-uv run python -m cli ls
-
-# Get file details
-uv run python -m cli info <file-id>
-
-# Download a file
-uv run python -m cli download <file-id> -o output.txt
-
-# Delete a file
-uv run python -m cli delete <file-id> --force
+.\cleanup.ps1
 ```
 
 ## REST API
 
-### Cluster Status
-```
-GET /cluster
-```
-
-### Upload File
-```
-POST /upload
-Content-Type: multipart/form-data
-Body: file=<binary>
-```
-
-### Download File
-```
-GET /download/{file_id}
-Response: StreamingResponse (application/octet-stream)
-```
-
-### List Files
-```
-GET /files
-```
-
-### File Info
-```
-GET /files/{file_id}
-```
-
-### Delete File
-```
-DELETE /files/{file_id}
-```
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/cluster` | GET | Cluster status (nodes, health) |
+| `/upload` | POST | Upload file (multipart/form-data) |
+| `/upload-verbose` | POST | Upload with pipeline stage telemetry |
+| `/download/{file_id}` | GET | Download file (streaming) |
+| `/download-verbose/{file_id}` | GET | Download with stage telemetry (JSON) |
+| `/files` | GET | List all files |
+| `/files/{file_id}` | GET | File metadata |
+| `/files/{file_id}` | DELETE | Delete file manifest |
+| `/nodes` | POST | Add a node (spawns process) |
+| `/nodes/{node_id}` | DELETE | Remove a node (kills process) |
+| `/nodes/{node_id}/health` | GET | Proxy node health check |
+| `/nodes/{node_id}/stats` | GET | Proxy node stats |
+| `/nodes/{node_id}/chunks` | GET | List fragments on node |
+| `/nodes/{node_id}/chunks/{chunk_id}` | DELETE | Delete fragment |
+| `/nodes/{node_id}/purge` | DELETE | Purge all fragments on node |
+| `/events` | GET | System event feed |
 
 ## Configuration
 
-### Controller Environment Variables
+### Controller
 
-- `NODES` — Comma-separated `node_id=url` pairs
-  ```
-  node_1=http://localhost:8001,node_2=http://localhost:8002,...
-  ```
+| Variable | Description | Example |
+|----------|-------------|---------|
+| `NODES` | Comma-separated `id=url` pairs | `node_1=http://localhost:8001,...` |
 
-### Node Environment Variables
+### Storage Nodes
 
-- `NODE_ID` — Unique node identifier (e.g., `node_1`)
-- `STORAGE_PATH` — Local directory for fragments (default: `storage/{NODE_ID}`)
-- `BASE_LATENCY_MS` — Simulated network latency in milliseconds (default: `50`)
-- `MAX_STORAGE_MB` — Storage capacity limit in megabytes (default: `500`)
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NODE_ID` | `node_default` | Unique node identifier |
+| `STORAGE_PATH` | `storage/{NODE_ID}` | Fragment storage directory |
+| `BASE_LATENCY_MS` | `50` | Simulated network latency (ms) |
+| `MAX_STORAGE_MB` | `500` | Storage capacity limit (MB) |
 
-### CLI Environment Variables
+### CLI
 
-- `FSLITE_URL` — Controller URL (default: `http://localhost:9000`)
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `FSLITE_URL` | `http://localhost:9000` | Controller URL |
 
 ## Project Structure
 
 ```
 .
-├── cli/                    # CLI/TUI commands (typer + rich)
+├── cli/                        # CLI (typer + rich)
 │   ├── __init__.py
 │   ├── __main__.py
 │   └── commands.py
-├── controller/             # Ground controller (orchestration)
+├── controller/                 # Ground Controller
 │   ├── services/
-│   │   └── file_service.py  # Upload/download pipelines
-│   ├── chunking.py          # 256 KB chunking + CIDs
-│   ├── compression.py       # LZ4 compression
-│   ├── config.py            # NODES env parser
-│   ├── crush.py             # CRUSH-Lite placement
-│   ├── encryption.py        # AES-256-GCM
-│   ├── erasure_encoding.py  # Reed-Solomon K=2
-│   ├── fragment_cache.py    # LRU cache (512 items)
-│   ├── main.py              # FastAPI app
-│   ├── merkle.py            # SHA-256 Merkle trees
-│   ├── metadata.py          # SQLite manifest DB
-│   ├── models.py            # Pydantic schemas
-│   └── node_registry.py     # Cluster health checks
-├── nodes/                  # Storage node service
-│   ├── config.py            # Node env config
-│   ├── main.py              # FastAPI app
-│   ├── models.py            # Pydantic schemas
-│   └── storage.py           # Filesystem storage
-├── docs/                   # Documentation
-│   └── cli.md               # CLI reference
-├── storage/                # Runtime data (gitignored)
-│   ├── controller/          # Manifest DB
-│   └── node_N/              # Fragment storage
-├── .gitignore
+│   │   └── file_service.py      # Upload/download pipelines
+│   ├── chunking.py              # 256 KB chunking + CIDs
+│   ├── compression.py           # LZ4 compression
+│   ├── config.py                # NODES env parser
+│   ├── crush.py                 # CRUSH-Lite placement
+│   ├── encryption.py            # AES-256-GCM
+│   ├── erasure_encoding.py      # Reed-Solomon K=2
+│   ├── events.py                # In-memory event log
+│   ├── fragment_cache.py        # LRU cache (512 items)
+│   ├── main.py                  # FastAPI app + REST endpoints
+│   ├── merkle.py                # SHA-256 Merkle trees
+│   ├── metadata.py              # SQLite manifest DB
+│   ├── models.py                # Pydantic schemas
+│   └── node_registry.py         # Cluster health checks
+├── nodes/                      # Storage Node service
+│   ├── config.py                # Node env config
+│   ├── main.py                  # FastAPI app
+│   ├── models.py                # Pydantic schemas
+│   └── storage.py               # Filesystem storage
+├── ui/                         # Web UI (Preact + htm + signals)
+│   ├── index.html               # SPA entry point
+│   └── static/
+│       ├── css/                 # Theme, layout, view styles
+│       └── js/
+│           ├── api/             # HTTP client + mock layer
+│           ├── components/      # Navbar, StatusBar, ThemeToggle
+│           ├── lib/             # Router, signals, auth, utils
+│           └── views/           # Dashboard, Playground, Hero, etc.
+├── docs/                       # Documentation
+├── logs/                       # Runtime logs (gitignored)
+├── storage/                    # Runtime data (gitignored)
+├── start.ps1                   # Start cluster (background)
+├── cleanup.ps1                 # Stop cluster + clean state
 ├── pyproject.toml
-├── README.md
-└── uv.lock
+└── README.md
 ```
 
-## Dependencies
+## Technical Details
 
-- **fastapi** — REST API framework
-- **uvicorn** — ASGI server
-- **httpx** — Async HTTP client (download pipeline)
-- **pydantic** — Data validation
-- **sqlalchemy** — ORM for manifest DB
-- **lz4** — Fast compression
-- **zfec** — Reed-Solomon erasure coding
-- **pycryptodome** — AES-256-GCM encryption
-- **typer** — CLI framework
-- **rich** — Terminal UI (panels, tables, trees, progress)
-- **requests** — Synchronous HTTP client (upload)
+### Erasure Coding
 
-## Erasure Coding
+- **K = 2** data shards, **N = adaptive** (4–6) total shards
+- Reed-Solomon over GF(2^8) via zfec
+- Can reconstruct from any K of N fragments per group
+- Node-diverse placement ensures each fragment lands on a distinct node
 
-- **K = 2** (data shards) — Fixed, do not change without pipeline redesign
-- **N = 4-6** (total shards) — Adaptive based on online node count
-- **Resilience**: Can lose up to N-K nodes per EC group without data loss
-- **Algorithm**: Reed-Solomon over GF(2^8) via zfec
+### Encryption
 
-Example with N=4:
-- 2 data fragments + 2 parity fragments
-- Can reconstruct from any 2 of 4 fragments
-- Survives loss of 2 nodes per group
+- AES-256-GCM authenticated encryption
+- 256-bit random key per file (stored in manifest)
+- 96-bit random nonce per fragment (prepended to ciphertext)
+- Format: `nonce(12 B) || ciphertext || tag(16 B)`
 
-## Encryption
+### CRUSH-Lite Placement
 
-- **Algorithm**: AES-256-GCM (authenticated encryption)
-- **Key**: 256-bit random key per file (stored in manifest)
-- **Nonce**: 96-bit random nonce per fragment (prepended to ciphertext)
-- **Tag**: 128-bit authentication tag (appended to ciphertext)
-- **Format**: `nonce(12 B) || ciphertext || tag(16 B)`
-
-## CRUSH-Lite Placement
-
-Deterministic, health-weighted placement algorithm:
-
-```python
+```
 score(fragment, node) = hash(fragment_key || node_id) × node_weight
-
 node_weight = available_mb / (1 + latency_factor)
 ```
 
-Fragments flow to nodes with:
-- **More free space** (higher available_mb)
-- **Lower latency** (lower latency_ms)
-- **Online status** (weight ≈ 0 for offline nodes)
+Group-level selection: all N fragments in a group are placed on N distinct nodes, ensuring fault tolerance matches RS redundancy.
 
-No central lookup table needed — placement is recomputable from cluster state.
-
-## Merkle Tree Verification
+### Merkle Tree Verification
 
 - Binary SHA-256 tree from ordered chunk CIDs
-- Odd leaf count → last leaf duplicated (standard padding)
-- Root hash stored in manifest
-- Download verifies reconstructed file against root
+- Root hash stored in manifest; verified on download
 - Detects corruption, tampering, or incorrect chunk ordering
 
-## Performance
+## Dependencies
 
-- **Upload**: ThreadPoolExecutor for parallel fragment distribution
-- **Download**: `asyncio.gather()` for concurrent fragment fetch (early-exit at K per group)
-- **Caching**: LRU cache avoids redundant node fetches for hot files
-- **Streaming**: 256 KB chunked response for efficient memory usage
-
-## CLI Commands
-
-| Command | Description |
-|---------|-------------|
-| `status` | Show cluster health with node tree |
-| `upload <file>` | Upload file with progress bar |
-| `download <id> -o <file>` | Download file with hash verification |
-| `ls` | List all files in table view |
-| `info <id>` | Show detailed file metadata tree |
-| `delete <id> --force` | Delete file manifest |
-
-See [docs/cli.md](docs/cli.md) for full reference.
+| Package | Purpose |
+|---------|---------|
+| fastapi | REST API framework |
+| uvicorn | ASGI server |
+| httpx | Async HTTP client |
+| pydantic | Data validation |
+| sqlalchemy | ORM for manifest DB |
+| lz4 | Fast compression |
+| zfec | Reed-Solomon erasure coding |
+| pycryptodome | AES-256-GCM encryption |
+| typer | CLI framework |
+| rich | Terminal UI |
 
 ## License
 
 MIT
-
-## Hackathon
-
-Built for COSMEON 2026 hackathon — demonstrating distributed file storage with modern Python async patterns, cryptographic integrity, and intelligent placement algorithms.

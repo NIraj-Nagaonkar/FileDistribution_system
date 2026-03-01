@@ -12,3 +12,9 @@ wheels/
 # Runtime data
 storage/
 *.db
+
+# Logs
+logs/
+
+# Stale exports
+output.md

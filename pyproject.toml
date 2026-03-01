@@ -1,7 +1,7 @@
 [project]
 name = "geeksclan-ps5"
 version = "0.1.0"
-description = "Add your description here"
+description = "geeksFile — Distributed file system with erasure coding, encryption, and intelligent placement"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
