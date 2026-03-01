@@ -4,18 +4,18 @@
     Start the FS-Lite cluster (controller + 4 nodes).
 
 .DESCRIPTION
-    Launches 5 background terminals with uvicorn processes:
+    Launches 5 background processes with uvicorn:
     - 4 storage nodes on ports 8001-8004
     - 1 controller on port 9000
 
-    Each process runs in a separate PowerShell terminal window.
+    All processes run in the background (no extra windows).
+    Logs are written to logs/ directory.
 
 .EXAMPLE
     .\start.ps1
     Start all services.
 
 .NOTES
-    Press Ctrl+C in each terminal window to stop individual services.
     Use cleanup.ps1 to stop all processes at once.
 #>
 
@@ -42,56 +42,54 @@ if (-not (Test-Path ".venv")) {
     uv sync
 }
 
+# Create logs directory
+New-Item -ItemType Directory -Path "logs" -Force | Out-Null
+
+# Resolve python path
+$PythonExe = ".\.venv\Scripts\python.exe"
+if (-not (Test-Path $PythonExe)) {
+    Write-Host "ERROR: Python not found at $PythonExe" -ForegroundColor Red
+    exit 1
+}
+
 Write-Host "Starting storage nodes..." -ForegroundColor Yellow
 Write-Host ""
 
-# Start Node 1
-Start-Process powershell -ArgumentList "-NoExit", "-Command", @"
-.\.venv\Scripts\Activate.ps1
-`$env:NODE_ID='node_1'
-`$env:STORAGE_PATH='storage/node_1'
-`$env:BASE_LATENCY_MS='30'
-`$env:MAX_STORAGE_MB='500'
-uv run uvicorn nodes.main:app --port 8001
-"@
-Write-Host "  + Started node_1 on port 8001" -ForegroundColor Green
-Start-Sleep -Milliseconds 500
+# Node definitions: node_id, port, latency
+$nodes = @(
+    @{ id = "node_1"; port = 8001; latency = 30 },
+    @{ id = "node_2"; port = 8002; latency = 50 },
+    @{ id = "node_3"; port = 8003; latency = 70 },
+    @{ id = "node_4"; port = 8004; latency = 40 }
+)
 
-# Start Node 2
-Start-Process powershell -ArgumentList "-NoExit", "-Command", @"
-.\.venv\Scripts\Activate.ps1
-`$env:NODE_ID='node_2'
-`$env:STORAGE_PATH='storage/node_2'
-`$env:BASE_LATENCY_MS='50'
-`$env:MAX_STORAGE_MB='500'
-uv run uvicorn nodes.main:app --port 8002
-"@
-Write-Host "  + Started node_2 on port 8002" -ForegroundColor Green
-Start-Sleep -Milliseconds 500
+# Ensure storage dirs exist
+foreach ($n in $nodes) {
+    New-Item -ItemType Directory -Path "storage/$($n.id)" -Force | Out-Null
+}
 
-# Start Node 3
-Start-Process powershell -ArgumentList "-NoExit", "-Command", @"
-.\.venv\Scripts\Activate.ps1
-`$env:NODE_ID='node_3'
-`$env:STORAGE_PATH='storage/node_3'
-`$env:BASE_LATENCY_MS='70'
-`$env:MAX_STORAGE_MB='500'
-uv run uvicorn nodes.main:app --port 8003
-"@
-Write-Host "  + Started node_3 on port 8003" -ForegroundColor Green
-Start-Sleep -Milliseconds 500
+# Start each node as a hidden background process
+foreach ($n in $nodes) {
+    $env:NODE_ID       = $n.id
+    $env:STORAGE_PATH  = "storage/$($n.id)"
+    $env:BASE_LATENCY_MS = "$($n.latency)"
+    $env:MAX_STORAGE_MB  = "500"
 
-# Start Node 4
-Start-Process powershell -ArgumentList "-NoExit", "-Command", @"
-.\.venv\Scripts\Activate.ps1
-`$env:NODE_ID='node_4'
-`$env:STORAGE_PATH='storage/node_4'
-`$env:BASE_LATENCY_MS='40'
-`$env:MAX_STORAGE_MB='500'
-uv run uvicorn nodes.main:app --port 8004
-"@
-Write-Host "  + Started node_4 on port 8004" -ForegroundColor Green
-Start-Sleep -Milliseconds 500
+    Start-Process -FilePath $PythonExe `
+        -ArgumentList "-m", "uvicorn", "nodes.main:app", "--port", "$($n.port)" `
+        -WindowStyle Hidden `
+        -RedirectStandardOutput "logs/$($n.id).log" `
+        -RedirectStandardError  "logs/$($n.id).err.log"
+
+    Write-Host "  + Started $($n.id) on port $($n.port)" -ForegroundColor Green
+    Start-Sleep -Milliseconds 500
+}
+
+# Clear per-node env vars so the controller doesn't inherit them
+Remove-Item Env:\NODE_ID        -ErrorAction SilentlyContinue
+Remove-Item Env:\STORAGE_PATH   -ErrorAction SilentlyContinue
+Remove-Item Env:\BASE_LATENCY_MS -ErrorAction SilentlyContinue
+Remove-Item Env:\MAX_STORAGE_MB  -ErrorAction SilentlyContinue
 
 Write-Host ""
 Write-Host "Waiting for nodes to initialize..." -ForegroundColor Yellow
@@ -101,13 +99,19 @@ Write-Host ""
 Write-Host "Starting ground controller..." -ForegroundColor Yellow
 Write-Host ""
 
-# Start Controller
-Start-Process powershell -ArgumentList "-NoExit", "-Command", @"
-.\.venv\Scripts\Activate.ps1
-`$env:NODES='node_1=http://localhost:8001,node_2=http://localhost:8002,node_3=http://localhost:8003,node_4=http://localhost:8004'
-uv run uvicorn controller.main:app --port 9000
-"@
+# Start Controller (hidden)
+$env:NODES = "node_1=http://localhost:8001,node_2=http://localhost:8002,node_3=http://localhost:8003,node_4=http://localhost:8004"
+
+Start-Process -FilePath $PythonExe `
+    -ArgumentList "-m", "uvicorn", "controller.main:app", "--port", "9000" `
+    -WindowStyle Hidden `
+    -RedirectStandardOutput "logs/controller.log" `
+    -RedirectStandardError  "logs/controller.err.log"
+
 Write-Host "  + Started controller on port 9000" -ForegroundColor Green
+
+# Wait a moment and verify the controller is up
+Start-Sleep -Seconds 2
 
 Write-Host ""
 Write-Host "=====================================" -ForegroundColor Cyan
@@ -121,11 +125,7 @@ Write-Host "  - Node 2:      http://localhost:8002" -ForegroundColor Gray
 Write-Host "  - Node 3:      http://localhost:8003" -ForegroundColor Gray
 Write-Host "  - Node 4:      http://localhost:8004" -ForegroundColor Gray
 Write-Host ""
-Write-Host "Check cluster status:" -ForegroundColor White
-Write-Host "  uv run python -m cli status" -ForegroundColor Cyan
-Write-Host ""
-Write-Host "Upload a file:" -ForegroundColor White
-Write-Host "  uv run python -m cli upload FILENAME" -ForegroundColor Cyan
+Write-Host "Logs:  logs/" -ForegroundColor White
 Write-Host ""
 Write-Host "To stop all services:" -ForegroundColor White
 Write-Host "  .\cleanup.ps1" -ForegroundColor Cyan

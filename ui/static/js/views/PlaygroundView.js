@@ -449,7 +449,7 @@ export function PlaygroundView() {
       <!-- Top: Command Bar -->
       <div class="pg-toolbar">
         <div class="pg-toolbar-title">
-          <span class="pg-icon">⌘</span>
+          <svg class="pg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="4" y="4" width="16" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="4" y1="12" x2="20" y2="12"/></svg>
           <span>Playground</span>
         </div>
         <div class="pg-toolbar-actions">
@@ -467,15 +467,15 @@ export function PlaygroundView() {
             <div class="pg-panel-header">Cluster</div>
             <div class="pg-btn-grid">
               <button class="pg-cmd" disabled=${running} onclick=${cmdStatus}>
-                <span class="pg-cmd-icon">◉</span>
+                <svg class="pg-cmd-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
                 <span class="pg-cmd-label">Status</span>
               </button>
               <button class="pg-cmd" disabled=${running} onclick=${cmdListFiles}>
-                <span class="pg-cmd-icon">📋</span>
+                <svg class="pg-cmd-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
                 <span class="pg-cmd-label">List Files</span>
               </button>
               <button class="pg-cmd" disabled=${running} onclick=${cmdUpload}>
-                <span class="pg-cmd-icon">⬆</span>
+                <svg class="pg-cmd-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
                 <span class="pg-cmd-label">Upload</span>
               </button>
             </div>
@@ -491,11 +491,11 @@ export function PlaygroundView() {
                     <div class="pg-file-name" title=${f.name}>${f.name || shortId(f.id)}</div>
                     <div class="pg-file-actions">
                       <button class="pg-mini" title="Inspect" disabled=${running}
-                        onclick=${() => cmdInspect(f.id)}>🔍</button>
+                        onclick=${() => cmdInspect(f.id)}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
                       <button class="pg-mini" title="Download (with lifecycle)" disabled=${running}
-                        onclick=${() => cmdDownload(f.id, f.name)}>↓</button>
+                        onclick=${() => cmdDownload(f.id, f.name)}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="8 8 12 12 16 8"/><line x1="12" y1="12" x2="12" y2="3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button>
                       <button class="pg-mini pg-danger" title="Delete" disabled=${running}
-                        onclick=${() => cmdDelete(f.id, f.name)}>✕</button>
+                        onclick=${() => cmdDelete(f.id, f.name)}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
                     </div>
                   </div>
                 `)}
@@ -563,7 +563,7 @@ export function PlaygroundView() {
                       <span class="pg-chunk-size">${formatBytes(ch.size_bytes)}</span>
                       <button class="pg-mini pg-danger" title="Delete fragment"
                         disabled=${running}
-                        onclick=${(e) => { e.stopPropagation(); cmdDeleteChunk(selNode, ch.chunk_id); }}>✕</button>
+                        onclick=${(e) => { e.stopPropagation(); cmdDeleteChunk(selNode, ch.chunk_id); }}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
                     </div>
                   `)}
                   ${nodeChunks.length > 20 && html`

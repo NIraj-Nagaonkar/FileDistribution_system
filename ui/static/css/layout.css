@@ -56,13 +56,7 @@
 
 .navbar-brand:hover { text-decoration: none; }
 
-.navbar-brand .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-  animation: pulse 2s ease-in-out infinite;
-}
+/* blinker dot removed */
 
 .navbar-tabs {
   display: flex;
@@ -137,7 +131,8 @@
 }
 
 .nav-toggle-icon {
-  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
   line-height: 1;
 }
 

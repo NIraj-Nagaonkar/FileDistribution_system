@@ -13,7 +13,12 @@ The controller orchestrates all communication with storage nodes and
 maintains a SQLite manifest database with file metadata.
 """
 
+import os
 import pathlib
+import subprocess
+import sys
+import time
+from urllib.parse import urlparse
 
 import httpx
 from fastapi import FastAPI, File, UploadFile, HTTPException
@@ -254,16 +259,68 @@ class AddNodeRequest(BaseModel):
     url: str
 
 
+# Track dynamically spawned node processes so we can kill them on remove
+_spawned_processes: dict[str, subprocess.Popen] = {}
+
+
 @app.post("/nodes")
 def add_node(req: AddNodeRequest):
-    """Dynamically add a node to the cluster topology."""
+    """Dynamically add a node to the cluster — spawns a real uvicorn process."""
     for n in registry.nodes:
         if n["node_id"] == req.node_id:
             raise HTTPException(status_code=409, detail=f"Node {req.node_id} already exists")
+
+    # Parse port from the URL (e.g. http://localhost:8006 → 8006)
+    parsed = urlparse(req.url)
+    port = parsed.port
+    if not port:
+        raise HTTPException(status_code=400, detail="URL must include a port (e.g. http://localhost:8006)")
+
+    # Build storage directory
+    storage_dir = pathlib.Path("storage") / req.node_id
+    storage_dir.mkdir(parents=True, exist_ok=True)
+
+    # Spawn a new uvicorn process with the correct env vars
+    env = os.environ.copy()
+    env["NODE_ID"] = req.node_id
+    env["STORAGE_PATH"] = str(storage_dir)
+    env["BASE_LATENCY_MS"] = "50"
+    env["MAX_STORAGE_MB"] = "500"
+
+    # Use the same Python interpreter that runs the controller
+    python_exe = sys.executable
+    proc = subprocess.Popen(
+        [python_exe, "-m", "uvicorn", "nodes.main:app", "--port", str(port)],
+        env=env,
+        cwd=str(pathlib.Path(__file__).resolve().parent.parent),
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    _spawned_processes[req.node_id] = proc
+
+    # Wait for the node to become healthy (up to 5 seconds)
+    health_url = f"{req.url.rstrip('/')}/health"
+    healthy = False
+    for _ in range(10):
+        time.sleep(0.5)
+        try:
+            r = httpx.get(health_url, timeout=1.0)
+            if r.status_code == 200:
+                healthy = True
+                break
+        except Exception:
+            pass
+
+    if not healthy:
+        # Process started but not responding — kill it and report failure
+        proc.kill()
+        _spawned_processes.pop(req.node_id, None)
+        raise HTTPException(status_code=503, detail=f"Node process started but failed health check at {health_url}")
+
     registry.nodes.append({"node_id": req.node_id, "url": req.url})
     registry.invalidate_cache()
-    add_event("INFO", "controller", f"Added node {req.node_id} ({req.url})")
-    return {"added": req.node_id}
+    add_event("INFO", "controller", f"Added node {req.node_id} ({req.url}) — process spawned on port {port}")
+    return {"added": req.node_id, "port": port, "healthy": True}
 
 
 @app.delete("/nodes/{node_id}")
@@ -278,7 +335,16 @@ def remove_node(node_id: str):
         raise HTTPException(status_code=404, detail=f"Node {node_id} not found")
     removed = registry.nodes.pop(idx)
     registry.invalidate_cache()
-    add_event("CRIT", "controller", f"Removed node {node_id} — fragments on that node are LOST")
+
+    # Kill the spawned process if this was a dynamically added node
+    proc = _spawned_processes.pop(node_id, None)
+    if proc and proc.poll() is None:
+        proc.kill()
+        proc.wait(timeout=5)
+        add_event("CRIT", "controller", f"Removed node {node_id} — process killed, fragments LOST")
+    else:
+        add_event("CRIT", "controller", f"Removed node {node_id} — fragments on that node are LOST")
+
     return {"removed": node_id, "url": removed["url"]}
 
 

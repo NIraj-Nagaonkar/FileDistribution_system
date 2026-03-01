@@ -120,7 +120,7 @@
   color: var(--accent);
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  animation: pulse 1.5s ease-in-out infinite;
+  /* pulse animation removed */
 }
 
 /* ── Responsive ─────────────────────────────────────────────────── */

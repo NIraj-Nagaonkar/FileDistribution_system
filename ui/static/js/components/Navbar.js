@@ -19,20 +19,19 @@ export function Navbar() {
   return html`
     <nav class="navbar">
       <a class="navbar-brand" href="#/dashboard" onclick=${(e) => { e.preventDefault(); navigate('dashboard'); }}>
-        <span class="dot"></span>
-        COSMEON
+        geeksFile
       </a>
 
       <div class="navbar-actions">
         <div class="nav-toggle">
           <button class="nav-toggle-btn ${current === 'dashboard' ? 'active' : ''}"
             onclick=${() => navigate('dashboard')}>
-            <span class="nav-toggle-icon">✓</span>
+            <svg class="nav-toggle-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="4 12 9 17 20 6"/></svg>
             Dashboard
           </button>
           <button class="nav-toggle-btn ${current === 'playground' ? 'active' : ''}"
             onclick=${() => navigate('playground')}>
-            <span class="nav-toggle-icon">⌘</span>
+            <svg class="nav-toggle-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="4" y="4" width="16" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="4" y1="12" x2="20" y2="12"/></svg>
             Playground
           </button>
         </div>

@@ -439,7 +439,10 @@ export function DashboardView() {
             ondragleave=${() => setDragover(false)}
             ondrop=${onDrop}
             onclick=${() => document.getElementById('file-input').click()}>
-            <div class="dash-upload-icon">${uploading ? '⏳' : '⬆'}</div>
+            <div class="dash-upload-icon">${uploading
+              ? html`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`
+              : html`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>`
+            }</div>
             <div class="dash-upload-text">
               ${uploading ? 'Encoding & distributing...' : 'Drop a file or click to upload'}
             </div>
@@ -470,8 +473,8 @@ export function DashboardView() {
                         <td class="dash-fsize">${formatBytes(f.size_bytes)}</td>
                         <td><span class="badge badge-green">RS(${f.k},${f.n})</span></td>
                         <td class="dash-factions">
-                          <button class="btn btn-ghost btn-sm" onclick=${(e) => { e.stopPropagation(); handleDownload(f.id); }}>↓</button>
-                          <button class="btn btn-danger btn-sm" onclick=${(e) => { e.stopPropagation(); handleDelete(f.id, f.name); }}>✕</button>
+                          <button class="btn btn-ghost btn-sm" onclick=${(e) => { e.stopPropagation(); handleDownload(f.id); }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="8 8 12 12 16 8"/><line x1="12" y1="12" x2="12" y2="3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button>
+                          <button class="btn btn-danger btn-sm" onclick=${(e) => { e.stopPropagation(); handleDelete(f.id, f.name); }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
                         </td>
                       </tr>
                     `)}

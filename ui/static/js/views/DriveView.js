@@ -84,7 +84,10 @@ export function DriveView() {
         ondragleave=${() => setDragover(false)}
         ondrop=${onDrop}
         onclick=${() => document.getElementById('file-input').click()}>
-        <div class="upload-zone-icon">${uploading ? '⏳' : '📂'}</div>
+        <div class="upload-zone-icon">${uploading
+          ? html`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`
+          : html`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`
+        }</div>
         <div class="upload-zone-text">
           ${uploading ? 'Uploading...' : 'Drop a file here or click to browse'}
         </div>
@@ -102,7 +105,7 @@ export function DriveView() {
       <!-- File table or empty state -->
       ${files.length === 0 ? html`
         <div class="drive-empty">
-          <div class="drive-empty-icon">🛸</div>
+          <div class="drive-empty-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="6" width="20" height="12" rx="2"/><line x1="6" y1="10" x2="6" y2="10"/><line x1="6" y1="14" x2="6" y2="14"/></svg></div>
           <div class="drive-empty-text">No files in the cluster</div>
           <div class="drive-empty-hint">Upload a file to get started</div>
         </div>

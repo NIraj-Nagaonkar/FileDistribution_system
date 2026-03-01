@@ -124,6 +124,12 @@ def upload_file(file_bytes: bytes, filename: str | None = None) -> dict[str, Any
     with ThreadPoolExecutor(max_workers=n) as pool:
         futures: dict = {}
         for group_frags in groups:
+            # Select N distinct nodes for this group — guarantees each
+            # fragment lands on a different node (rack-aware placement).
+            group_index_0 = group_frags[0][0]
+            group_key = _fragment_id(file_id, group_index_0, 0)
+            group_nodes = crush_select(group_key, online_nodes, count=n)
+
             for group_index, frag_index, frag_bytes in group_frags:
                 # Encrypt fragment
                 encrypted = encrypt_fragment(frag_bytes, aes_key)
@@ -134,9 +140,8 @@ def upload_file(file_bytes: bytes, filename: str | None = None) -> dict[str, Any
                 # Hash of encrypted bytes (what nodes actually store)
                 fragment_hashes.setdefault(gi_s, {})[fi_s] = _sha256(encrypted)
 
-                # CRUSH-Lite placement — deterministic, health-weighted
-                selected = crush_select(chunk_id, online_nodes, count=1)
-                node = selected[0]
+                # Assign fragment to its dedicated node within the group
+                node = group_nodes[frag_index]
 
                 fut = pool.submit(
                     _store_fragment_on_node, node, chunk_id, encrypted,
@@ -269,13 +274,18 @@ def upload_file_verbose(file_bytes: bytes, filename: str | None = None) -> dict[
     with ThreadPoolExecutor(max_workers=n) as pool:
         futures: dict = {}
         for group_frags in groups:
+            # Select N distinct nodes for this group — guarantees each
+            # fragment lands on a different node (rack-aware placement).
+            group_index_0 = group_frags[0][0]
+            group_key = _fragment_id(file_id, group_index_0, 0)
+            group_nodes = crush_select(group_key, online_nodes, count=n)
+
             for group_index, frag_index, frag_bytes in group_frags:
                 encrypted = encrypt_fragment(frag_bytes, aes_key)
                 chunk_id = _fragment_id(file_id, group_index, frag_index)
                 gi_s, fi_s = str(group_index), str(frag_index)
                 fragment_hashes.setdefault(gi_s, {})[fi_s] = _sha256(encrypted)
-                selected = crush_select(chunk_id, online_nodes, count=1)
-                node = selected[0]
+                node = group_nodes[frag_index]
                 placement_details.append(f"g{group_index}/f{frag_index} → {node['node_id']}")
                 fut = pool.submit(_store_fragment_on_node, node, chunk_id, encrypted)
                 futures[fut] = (gi_s, fi_s)
@@ -288,7 +298,7 @@ def upload_file_verbose(file_bytes: bytes, filename: str | None = None) -> dict[
     registry.invalidate_cache()
     stages.append({
         "name": "Encrypt + CRUSH Distribute",
-        "detail": f"AES-256-GCM encrypted & placed {total_frags} fragments via CRUSH-Lite",
+        "detail": f"AES-256-GCM encrypted & placed {total_frags} fragments via CRUSH-Lite (node-diverse: {n} distinct nodes/group)",
         "duration_ms": round((time.perf_counter() - t0) * 1000, 1),
         "placements": placement_details,
     })

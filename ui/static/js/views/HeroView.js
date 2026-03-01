@@ -37,7 +37,7 @@ export function HeroView() {
         <div class="hero-orbital">
           <div class="ring"></div>
           <div class="ring"></div>
-          <div class="core">🛰</div>
+          <div class="core"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="6" width="20" height="12" rx="2"/><line x1="6" y1="10" x2="18" y2="10"/><line x1="6" y1="14" x2="14" y2="14"/></svg></div>
           <div class="node-dot"></div>
           <div class="node-dot"></div>
           <div class="node-dot"></div>
@@ -48,22 +48,22 @@ export function HeroView() {
       <!-- Value propositions -->
       <section class="hero-values">
         <div class="value-card">
-          <div class="value-icon">🛡</div>
+          <div class="value-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
           <div class="value-label">Redundancy</div>
           <div class="value-desc">Reed-Solomon erasure coding survives node failures with minimal overhead</div>
         </div>
         <div class="value-card">
-          <div class="value-icon">🔐</div>
+          <div class="value-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
           <div class="value-label">Security</div>
           <div class="value-desc">AES-256-GCM encryption at rest with per-file unique keys and nonces</div>
         </div>
         <div class="value-card">
-          <div class="value-icon">⚡</div>
+          <div class="value-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
           <div class="value-label">Speed</div>
           <div class="value-desc">Parallel async uploads and downloads with LZ4 compression</div>
         </div>
         <div class="value-card">
-          <div class="value-icon">🧠</div>
+          <div class="value-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
           <div class="value-label">Intelligence</div>
           <div class="value-desc">CRUSH-Lite placement and Merkle tree integrity verification</div>
         </div>

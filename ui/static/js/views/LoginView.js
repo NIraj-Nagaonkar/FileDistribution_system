@@ -32,7 +32,7 @@ export function LoginView() {
       <!-- Login card -->
       <form class="login-card" onsubmit=${handleSubmit}>
         <div class="login-logo">
-          <h1>COSMEON</h1>
+          <h1>geeksFile</h1>
           <p>FS-Lite Ground Control</p>
         </div>
 
