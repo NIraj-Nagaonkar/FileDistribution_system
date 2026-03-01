@@ -1,0 +1,17 @@
+[Unit]
+Description=geeksFile Distributed File System
+After=network.target
+
+[Service]
+Type=forking
+User=ubuntu
+WorkingDirectory=/home/ubuntu/geeksClan_PS5
+ExecStart=/bin/bash /home/ubuntu/geeksClan_PS5/start.sh
+ExecStop=/bin/bash /home/ubuntu/geeksClan_PS5/stop.sh
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
